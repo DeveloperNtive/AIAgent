@@ -19,6 +19,9 @@ export const pokemonApi = tool(
             weight: data.weight,
             types: data.types.map(
                 (item: any) => item.type.name
+            ),
+            moves: data.moves.map(
+                (item: any) => item.move.name
             )
         };
     },
