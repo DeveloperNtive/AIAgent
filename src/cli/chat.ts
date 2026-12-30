@@ -2,6 +2,7 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { HumanMessage } from "@langchain/core/messages";
 import { graph } from "../graph/index.js";
+import { verificarMayoriaDeEdad } from "../middleware/index.js";
 
 export async function chat() {
 
@@ -25,6 +26,14 @@ export async function chat() {
             }
 
             if (!input.trim()) continue;
+
+            const edad = await rl.question("Edad: ");
+            const middleware = verificarMayoriaDeEdad(edad);
+
+            if (!middleware.allowed) {
+                console.log(`\n${middleware.message}\n`);
+                continue;
+            }
 
             const response = await graph.invoke(
                 {
