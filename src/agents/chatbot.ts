@@ -4,12 +4,27 @@ import { RunnableLambda } from "@langchain/core/runnables";
 import { tools } from "../tools/index.js";
 import { primaryLlm, secondaryLlm } from "./llm.js";
 
-const primaryWithTools = primaryLlm.bindTools(tools);
-const secondaryWithTools = secondaryLlm.bindTools(tools);
+const RETRY_ATTEMPTS = 3;
+
+const primaryWithTools = primaryLlm.bindTools(tools).withRetry({
+    stopAfterAttempt: RETRY_ATTEMPTS,
+    onFailedAttempt: () => {
+        console.warn("[retry] Reintentando el modelo principal qwen3...");
+    }
+});
+
+const secondaryWithTools = secondaryLlm.bindTools(tools).withRetry({
+    stopAfterAttempt: RETRY_ATTEMPTS,
+    onFailedAttempt: () => {
+        console.warn("[retry] Reintentando el modelo secundario llama3.1:8b...");
+    }
+});
 
 const primaryWithSimulatedFailure = RunnableLambda.from(
     async (input: BaseLanguageModelInput): Promise<AIMessageChunk> => {
-        await primaryWithTools.invoke(input);
+        await primaryWithTools.invoke(input, {
+            tags: ["nostream"]
+        });
 
         console.warn(
             "[fallback] Error simulado: el modelo principal qwen3 no está disponible."
